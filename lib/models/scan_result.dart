@@ -2,6 +2,7 @@ import 'cross_contamination.dart';
 import 'detected_ingredient.dart';
 import 'profile_impact.dart';
 import 'risk_level.dart';
+import 'shopping_tips.dart';
 
 const String defaultProductName = 'Produk tanpa nama';
 
@@ -20,6 +21,8 @@ class ScanResult {
     this.crossContamination,
     this.isSaved = false,
     this.isOfflineMode = true,
+    this.savedTips,
+    this.savedTipsKey,
   });
 
   factory ScanResult.create({
@@ -29,6 +32,8 @@ class ScanResult {
     String brand = '',
     CrossContamination? crossContamination,
     bool isOfflineMode = true,
+    ShoppingTips? savedTips,
+    String? savedTipsKey,
   }) {
     final now = DateTime.now();
     int count(RiskLevel level) => detected.where((item) => item.riskLevel == level).length;
@@ -45,11 +50,14 @@ class ScanResult {
       brand: brand.trim(),
       crossContamination: crossContamination,
       isOfflineMode: isOfflineMode,
+      savedTips: savedTips,
+      savedTipsKey: savedTipsKey,
     );
   }
 
   factory ScanResult.fromJson(Map<String, dynamic> json) {
     final cross = json['crossContamination'];
+    final tips = json['savedTips'];
     final name = (json['productName'] as String?)?.trim() ?? '';
     return ScanResult(
       id: json['id'] as String,
@@ -68,6 +76,8 @@ class ScanResult {
       crossContamination: cross is Map ? CrossContamination.fromJson(Map<String, dynamic>.from(cross)) : null,
       isSaved: json['isSaved'] as bool? ?? false,
       isOfflineMode: json['isOfflineMode'] as bool? ?? true,
+      savedTips: tips is Map ? ShoppingTips.fromJson(Map<String, dynamic>.from(tips)) : null,
+      savedTipsKey: json['savedTipsKey'] as String?,
     );
   }
 
@@ -87,9 +97,21 @@ class ScanResult {
   /// True when analyzed by the local offline dictionary fallback instead of Gemini AI.
   final bool isOfflineMode;
 
+  /// Cached AI-generated shopping tips and safer alternatives persisted locally for offline viewing.
+  final ShoppingTips? savedTips;
+  final String? savedTipsKey;
+
   int get totalDetected => detectedIngredients.length;
 
-  ScanResult copyWith({String? productName, String? brand, bool? isSaved, bool? isOfflineMode}) => ScanResult(
+  ScanResult copyWith({
+    String? productName,
+    String? brand,
+    bool? isSaved,
+    bool? isOfflineMode,
+    ShoppingTips? savedTips,
+    String? savedTipsKey,
+  }) =>
+      ScanResult(
         id: id,
         rawText: rawText,
         detectedIngredients: detectedIngredients,
@@ -103,6 +125,8 @@ class ScanResult {
         crossContamination: crossContamination,
         isSaved: isSaved ?? this.isSaved,
         isOfflineMode: isOfflineMode ?? this.isOfflineMode,
+        savedTips: savedTips ?? this.savedTips,
+        savedTipsKey: savedTipsKey ?? this.savedTipsKey,
       );
 
   Map<String, dynamic> toJson() => {
@@ -119,6 +143,8 @@ class ScanResult {
         'crossContamination': crossContamination?.toJson(),
         'isSaved': isSaved,
         'isOfflineMode': isOfflineMode,
+        'savedTips': savedTips?.toJson(),
+        'savedTipsKey': savedTipsKey,
       };
 }
 

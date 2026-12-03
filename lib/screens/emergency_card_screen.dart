@@ -3,9 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../models/family_profile.dart';
+import '../models/reaction_log.dart';
 import '../providers/profile_provider.dart';
+import '../providers/reaction_log_provider.dart';
+import '../providers/scan_provider.dart';
 import '../routes.dart';
 import '../widgets/profile_avatar.dart';
+import '../widgets/reaction_log_section.dart';
 
 enum EmergencyLanguage { id, en }
 
@@ -53,7 +57,7 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
     };
   }
 
-  String _buildPlainText(List<FamilyProfile> visibleProfiles) {
+  String _buildPlainText(List<FamilyProfile> visibleProfiles, List<ReactionLog> logs) {
     final buffer = StringBuffer();
     buffer.writeln(_isEn ? 'EMERGENCY ALLERGY CARD (CekLabel)' : 'KARTU DARURAT ALERGI (CekLabel)');
     buffer.writeln(
@@ -78,6 +82,21 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
         buffer.writeln('  ${_isEn ? 'Additional notes' : 'Catatan tambahan'}: ${notes.join(', ')}');
       }
     }
+    if (logs.isNotEmpty) {
+      buffer.writeln();
+      buffer.writeln(_isEn ? 'RECENT REACTION LOGS:' : 'CATATAN REAKSI ALERGI TERBARU:');
+      for (final log in logs.take(10)) {
+        final dt = log.occurredAt.toLocal();
+        final dateStr =
+            '${dt.day}/${dt.month}/${dt.year} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+        final symptoms = log.symptoms.map((s) => translateSymptom(s, isEn: _isEn)).join(', ');
+        final severity = _isEn ? log.severity.englishLabel : log.severity.label;
+        buffer.writeln('- [$dateStr] ${log.profileName} | ${log.foodConsumed} | $symptoms ($severity)');
+        if (log.notes.isNotEmpty) {
+          buffer.writeln('  ${_isEn ? 'Notes' : 'Catatan'}: ${log.notes}');
+        }
+      }
+    }
     return buffer.toString().trim();
   }
 
@@ -88,17 +107,74 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
           _isEn ? 'Halal only (avoid pork, alcohol & doubtful animal derivatives)' : 'Hindari bahan syubhat / non-halal',
       ];
 
-  Future<void> _copyCard(List<FamilyProfile> visibleProfiles) async {
+  Future<void> _copyCard(List<FamilyProfile> visibleProfiles, List<ReactionLog> logs) async {
     final messenger = ScaffoldMessenger.of(context);
-    await Clipboard.setData(ClipboardData(text: _buildPlainText(visibleProfiles)));
+    await Clipboard.setData(ClipboardData(text: _buildPlainText(visibleProfiles, logs)));
     messenger.showSnackBar(SnackBar(
-      content: Text(_isEn ? 'Emergency card text copied' : 'Teks kartu darurat disalin'),
+      content: Text(_isEn ? 'Emergency card & reaction log copied' : 'Teks kartu darurat & catatan reaksi disalin'),
+    ));
+  }
+
+  Future<void> _addReactionLog() async {
+    final profiles = context.read<ProfileProvider>().profiles;
+    final recentScans = context.read<ScanProvider?>()?.history ?? const [];
+    final logProvider = context.read<ReactionLogProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    final created = await showAddReactionLogSheet(
+      context,
+      profiles: profiles,
+      recentScans: recentScans,
+      isEn: _isEn,
+    );
+    if (created == null) return;
+    final ok = await logProvider.addLog(created);
+    messenger.showSnackBar(SnackBar(
+      content: Text(
+        ok
+            ? (_isEn ? 'Reaction log saved' : 'Catatan reaksi alergi tersimpan')
+            : (logProvider.errorMessage ?? 'Gagal menyimpan catatan reaksi.'),
+      ),
+    ));
+  }
+
+  Future<void> _confirmDeleteLog(ReactionLog log) async {
+    final logProvider = context.read<ReactionLogProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_isEn ? 'Delete reaction log?' : 'Hapus catatan reaksi?'),
+        content: Text(
+          _isEn
+              ? 'The log for "${log.foodConsumed}" will be removed.'
+              : 'Catatan reaksi untuk "${log.foodConsumed}" akan dihapus.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(_isEn ? 'Cancel' : 'Batal')),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(backgroundColor: _emergencyRed),
+            child: Text(_isEn ? 'Delete' : 'Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final ok = await logProvider.deleteLog(log.id);
+    messenger.showSnackBar(SnackBar(
+      content: Text(
+        ok
+            ? (_isEn ? 'Reaction log deleted' : 'Catatan reaksi dihapus')
+            : (logProvider.errorMessage ?? 'Gagal menghapus catatan.'),
+      ),
     ));
   }
 
   @override
   Widget build(BuildContext context) {
     final profileProvider = context.watch<ProfileProvider>();
+    final reactionLogs = context.watch<ReactionLogProvider?>()?.logs ?? const <ReactionLog>[];
     final activeProfiles = profileProvider.activeProfiles;
     final allergyProfiles = activeProfiles.where((p) => p.hasAnyFilter).toList();
 
@@ -190,9 +266,9 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
                       children: [
                         Expanded(
                           child: FilledButton.icon(
-                            onPressed: () => _copyCard(visibleProfiles),
+                            onPressed: () => _copyCard(visibleProfiles, reactionLogs),
                             icon: const Icon(Icons.copy_rounded, size: 18),
-                            label: Text(_isEn ? 'Copy Card Text' : 'Salin Teks Kartu'),
+                            label: Text(_isEn ? 'Copy Card & Log' : 'Salin Kartu & Catatan'),
                             style: FilledButton.styleFrom(
                               backgroundColor: _emergencyInk,
                               foregroundColor: Colors.white,
@@ -219,6 +295,13 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
                       ],
                     ),
                   ],
+                  const SizedBox(height: 18),
+                  ReactionLogSection(
+                    logs: reactionLogs,
+                    isEn: _isEn,
+                    onAdd: _addReactionLog,
+                    onDelete: _confirmDeleteLog,
+                  ),
                 ],
               ),
             ),

@@ -19,6 +19,10 @@ class HistoryFailure extends AppFailure {
   const HistoryFailure([super.message = 'Gagal menyimpan riwayat pindaian.']);
 }
 
+class ReactionLogFailure extends AppFailure {
+  const ReactionLogFailure([super.message = 'Gagal menyimpan catatan reaksi alergi.']);
+}
+
 class OcrFailure extends AppFailure {
   const OcrFailure([super.message = 'Gagal membaca teks dari gambar. Coba lagi.']);
 }

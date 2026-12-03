@@ -8,9 +8,21 @@ class SafeAlternative {
     required this.labelHint,
   });
 
+  factory SafeAlternative.fromJson(Map<String, dynamic> json) => SafeAlternative(
+        name: json['name'] as String? ?? '',
+        reason: json['reason'] as String? ?? '',
+        labelHint: json['labelHint'] as String? ?? '',
+      );
+
   final String name;
   final String reason;
   final String labelHint;
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'reason': reason,
+        'labelHint': labelHint,
+      };
 }
 
 class ShoppingTips {
@@ -20,11 +32,26 @@ class ShoppingTips {
     this.alternatives = const [],
   });
 
+  factory ShoppingTips.fromJson(Map<String, dynamic> json) => ShoppingTips(
+        tips: List.unmodifiable(List<String>.from(json['tips'] as List? ?? const [])),
+        alternatives: List.unmodifiable([
+          for (final raw in json['alternatives'] as List? ?? const [])
+            SafeAlternative.fromJson(Map<String, dynamic>.from(raw as Map)),
+        ]),
+        isOffline: json['isOffline'] as bool? ?? true,
+      );
+
   final List<String> tips;
   final List<SafeAlternative> alternatives;
 
   /// True when tips & alternatives come from the local fallback instead of Gemini AI.
   final bool isOffline;
+
+  Map<String, dynamic> toJson() => {
+        'tips': tips,
+        'alternatives': [for (final item in alternatives) item.toJson()],
+        'isOffline': isOffline,
+      };
 }
 
 class TipRequest {

@@ -7,6 +7,7 @@ import '../models/family_profile.dart';
 import '../models/ingredient.dart';
 import '../models/risk_level.dart';
 import '../models/scan_result.dart';
+import '../models/shopping_tips.dart';
 import '../services/ai_analysis_service.dart';
 import '../services/detection_service.dart';
 import '../services/history_service.dart';
@@ -233,6 +234,13 @@ class ScanProvider extends ChangeNotifier {
     if (result == null) return false;
     final name = productName.trim();
     return _replace(result.copyWith(productName: name.isEmpty ? defaultProductName : name, brand: brand.trim()));
+  }
+
+  /// Persists generated AI shopping tips & safer alternatives onto the stored scan result.
+  Future<bool> saveTipsForResult(String id, ShoppingTips tips, String cacheKey) async {
+    final result = findById(id);
+    if (result == null) return false;
+    return _replace(result.copyWith(savedTips: tips, savedTipsKey: cacheKey));
   }
 
   /// Permanently removes a scan entry from history (and Safe List if saved).

@@ -25,12 +25,23 @@ class ScanResultScreen extends StatefulWidget {
 class _ScanResultScreenState extends State<ScanResultScreen> {
   String? _requestedTipKey;
 
-  void _ensureTipsLoaded(TipRequest request) {
+  void _ensureTipsLoaded(ScanResult data, TipRequest request) {
     if (_requestedTipKey == request.cacheKey) return;
     _requestedTipKey = request.cacheKey;
+    final persisted = data.savedTips;
+    final persistedKey = data.savedTipsKey;
+    if (persisted != null && !persisted.isOffline && (persistedKey == null || persistedKey == request.cacheKey)) {
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<ShoppingTipProvider>().load(request);
+      final scanProvider = context.read<ScanProvider>();
+      context.read<ShoppingTipProvider>().load(
+            request,
+            persisted: persisted,
+            persistedKey: persistedKey,
+            onGenerated: (tips) => scanProvider.saveTipsForResult(data.id, tips, request.cacheKey),
+          );
     });
   }
 
@@ -90,10 +101,15 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
     final data = scanProvider.findById(initial.id) ?? initial;
     final summary = scanProvider.summarize(data);
     final tipRequest = TipRequest.fromSummary(data, summary);
-    _ensureTipsLoaded(tipRequest);
+    _ensureTipsLoaded(data, tipRequest);
 
-    final tips = tipProvider.tipsFor(tipRequest);
-    final isLoadingTips = tipProvider.isLoading(tipRequest);
+    final cachedPersisted = data.savedTips != null &&
+            !data.savedTips!.isOffline &&
+            (data.savedTipsKey == null || data.savedTipsKey == tipRequest.cacheKey)
+        ? data.savedTips
+        : null;
+    final tips = tipProvider.tipsFor(tipRequest) ?? cachedPersisted;
+    final isLoadingTips = tips == null && tipProvider.isLoading(tipRequest);
     final hasSevereCross = summary.impacts.any(
       (impact) => impact.level == RiskLevel.danger && impact.reasons.any((r) => r.startsWith('Kontaminasi')),
     );

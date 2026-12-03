@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'providers/dictionary_provider.dart';
 import 'providers/profile_provider.dart';
+import 'providers/reaction_log_provider.dart';
 import 'providers/scan_provider.dart';
 import 'providers/shopping_tip_provider.dart';
 import 'routes.dart';
@@ -13,6 +14,7 @@ import 'services/dictionary_service.dart';
 import 'services/history_service.dart';
 import 'services/ocr_service.dart';
 import 'services/profile_service.dart';
+import 'services/reaction_log_service.dart';
 import 'services/shopping_tip_service.dart';
 
 void main() {
@@ -36,6 +38,7 @@ class CekLabelApp extends StatelessWidget {
         Provider<ShoppingTipService>(create: (_) => ShoppingTipService(), dispose: (_, service) => service.dispose()),
         ChangeNotifierProvider<DictionaryProvider>(create: (_) => DictionaryProvider(DictionaryService())..load()),
         ChangeNotifierProvider<ProfileProvider>(create: (_) => ProfileProvider(ProfileService())..load()),
+        ChangeNotifierProvider<ReactionLogProvider>(create: (_) => ReactionLogProvider(ReactionLogService())..load()),
         ChangeNotifierProxyProvider2<DictionaryProvider, ProfileProvider, ScanProvider>(
           create: (context) => ScanProvider(
             context.read<OcrService>(),
