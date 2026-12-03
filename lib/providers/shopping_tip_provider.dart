@@ -23,7 +23,11 @@ class ShoppingTipProvider extends ChangeNotifier {
     try {
       tips = await _service.generate(request);
     } catch (_) {
-      tips = ShoppingTips(tips: _service.localTips(request), isOffline: true);
+      tips = ShoppingTips(
+        tips: _service.localTips(request),
+        alternatives: _service.localAlternatives(request),
+        isOffline: true,
+      );
     }
     _cache[key] = tips;
     _loading.remove(key);

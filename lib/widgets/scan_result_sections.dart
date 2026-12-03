@@ -520,7 +520,271 @@ class _IngredientPill extends StatelessWidget {
   }
 }
 
-/// Section 6: Generic Shopping Tips powered by Gemini AI with automatic Offline Fallback.
+/// Section 6: Horizontal carousel of safer similar product types (shown when risks/allergens detected).
+class SafeAlternativesCard extends StatelessWidget {
+  const SafeAlternativesCard({
+    super.key,
+    required this.tips,
+    required this.isLoading,
+    required this.onAlternativeTap,
+  });
+
+  final ShoppingTips? tips;
+  final bool isLoading;
+  final ValueChanged<SafeAlternative> onAlternativeTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final alternatives = tips?.alternatives ?? const <SafeAlternative>[];
+    if (!isLoading && alternatives.isEmpty) return const SizedBox.shrink();
+
+    final isOffline = tips?.isOffline ?? true;
+    return _SectionCard(
+      backgroundColor: const Color(0xFFF0FDF4),
+      borderColor: const Color(0xFFA7F3D0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD1FAE5),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.swap_horiz_rounded, color: homeGreen, size: 20),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Alternatif Serupa Lebih Aman',
+                  style: TextStyle(color: homeInk, fontSize: 15, fontWeight: FontWeight.w800),
+                ),
+              ),
+              if (tips != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: isOffline ? const Color(0xFFE2E8F0) : const Color(0xFFD1FAE5),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    isOffline ? 'Mode Offline' : 'Gemini AI',
+                    style: TextStyle(
+                      color: isOffline ? const Color(0xFF334155) : const Color(0xFF065F46),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (isLoading && alternatives.isEmpty)
+            const Row(
+              children: [
+                SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                SizedBox(width: 10),
+                Text(
+                  'Mencari alternatif jenis produk lebih aman...',
+                  style: TextStyle(color: homeMuted, fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+              ],
+            )
+          else ...[
+            SizedBox(
+              height: 156,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: alternatives.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (context, index) {
+                  final alt = alternatives[index];
+                  return _AlternativeItemCard(
+                    alternative: alt,
+                    onTap: () => onAlternativeTap(alt),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'Jenis produk alternatif generik (tanpa merek). Tetap periksa label komposisi sebelum membeli.',
+              style: TextStyle(color: homeMuted, fontSize: 11.5, fontWeight: FontWeight.w600, height: 1.35),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _AlternativeItemCard extends StatelessWidget {
+  const _AlternativeItemCard({required this.alternative, required this.onTap});
+
+  final SafeAlternative alternative;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 236,
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0xFFA7F3D0)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(13),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFECFDF5),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.verified_rounded, size: 13, color: _safeColor),
+                      SizedBox(width: 4),
+                      Text(
+                        'Lebih Aman',
+                        style: TextStyle(color: Color(0xFF065F46), fontSize: 10.5, fontWeight: FontWeight.w800),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  alternative.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: homeInk, fontSize: 13.5, fontWeight: FontWeight.w800, height: 1.25),
+                ),
+                const SizedBox(height: 4),
+                Expanded(
+                  child: Text(
+                    alternative.reason,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: homeMuted, fontSize: 11.5, height: 1.35),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Icon(Icons.search_rounded, size: 13, color: homeGreen),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        alternative.labelHint,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: homeGreen, fontSize: 11, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bottom Sheet showing full details of a safer alternative product type.
+Future<void> showSafeAlternativeSheet(BuildContext context, SafeAlternative alternative) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    backgroundColor: Colors.white,
+    builder: (sheetContext) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFECFDF5),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFA7F3D0)),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.verified_rounded, size: 15, color: _safeColor),
+                  SizedBox(width: 5),
+                  Text(
+                    'Alternatif Lebih Aman',
+                    style: TextStyle(color: Color(0xFF065F46), fontSize: 12, fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              alternative.name,
+              style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
+                    color: homeInk,
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              alternative.reason,
+              style: const TextStyle(color: homeInk, fontSize: 14.5, height: 1.5),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0FDF4),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFBBF7D0)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.label_important_outline_rounded, size: 18, color: homeGreen),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      alternative.labelHint,
+                      style: const TextStyle(color: Color(0xFF065F46), fontSize: 13, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            const Text(
+              'Catatan: Rekomendasi ini berupa jenis produk alternatif berdasarkan komposisi yang dipindai. '
+              'Selalu cek ulang daftar komposisi dan peringatan alergen pada kemasan sebelum membeli.',
+              style: TextStyle(color: homeMuted, fontSize: 12.5, height: 1.45),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Section 7: Generic Shopping Tips powered by Gemini AI with automatic Offline Fallback.
 class ShoppingTipsCard extends StatelessWidget {
   const ShoppingTipsCard({
     super.key,

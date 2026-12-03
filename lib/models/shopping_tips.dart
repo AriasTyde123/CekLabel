@@ -1,12 +1,29 @@
 import 'risk_level.dart';
 import 'scan_result.dart';
 
+class SafeAlternative {
+  const SafeAlternative({
+    required this.name,
+    required this.reason,
+    required this.labelHint,
+  });
+
+  final String name;
+  final String reason;
+  final String labelHint;
+}
+
 class ShoppingTips {
-  const ShoppingTips({required this.tips, required this.isOffline});
+  const ShoppingTips({
+    required this.tips,
+    required this.isOffline,
+    this.alternatives = const [],
+  });
 
   final List<String> tips;
+  final List<SafeAlternative> alternatives;
 
-  /// True when tips come from the local fallback instead of Gemini AI.
+  /// True when tips & alternatives come from the local fallback instead of Gemini AI.
   final bool isOffline;
 }
 
@@ -20,6 +37,7 @@ class TipRequest {
     required this.hasHiddenSugar,
     required this.hasAdditives,
     required this.riskyIngredients,
+    this.allIngredients = const [],
     this.hasSyubhat = false,
   });
 
@@ -36,6 +54,7 @@ class TipRequest {
           for (final item in summary.ingredients)
             if (item.riskLevel != RiskLevel.safe) item.ingredientName,
         ],
+        allIngredients: [for (final item in summary.ingredients) item.ingredientName],
       );
 
   final String resultId;
@@ -47,6 +66,7 @@ class TipRequest {
   final bool hasAdditives;
   final bool hasSyubhat;
   final List<String> riskyIngredients;
+  final List<String> allIngredients;
 
   /// Changes whenever the evaluation input changes (e.g. profiles toggled).
   String get cacheKey => [

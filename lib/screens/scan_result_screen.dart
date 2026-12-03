@@ -153,6 +153,14 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
                     );
                   },
                 ),
+                if (summary.overallLevel != RiskLevel.safe) ...[
+                  const SizedBox(height: 14),
+                  SafeAlternativesCard(
+                    tips: tips,
+                    isLoading: isLoadingTips,
+                    onAlternativeTap: (alt) => showSafeAlternativeSheet(context, alt),
+                  ),
+                ],
                 const SizedBox(height: 14),
                 ShoppingTipsCard(tips: tips, isLoading: isLoadingTips),
                 const SizedBox(height: 14),

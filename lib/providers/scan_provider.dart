@@ -235,6 +235,33 @@ class ScanProvider extends ChangeNotifier {
     return _replace(result.copyWith(productName: name.isEmpty ? defaultProductName : name, brand: brand.trim()));
   }
 
+  /// Permanently removes a scan entry from history (and Safe List if saved).
+  Future<bool> deleteScan(String id) async {
+    if (findById(id) == null) return false;
+    final previous = _history;
+    _history = _history.where((r) => r.id != id).toList();
+    notifyListeners();
+    final ok = await _persist();
+    if (!ok) {
+      _history = previous;
+      notifyListeners();
+    }
+    return ok;
+  }
+
+  /// Clears scan history. When [keepSaved] is true, bookmarked Safe List items are preserved.
+  Future<bool> clearHistory({bool keepSaved = false}) async {
+    final previous = _history;
+    _history = keepSaved ? _history.where((r) => r.isSaved).toList() : [];
+    notifyListeners();
+    final ok = await _persist();
+    if (!ok) {
+      _history = previous;
+      notifyListeners();
+    }
+    return ok;
+  }
+
   void reset() {
     _errorMessage = null;
     _setStatus(ScanStatus.initial);

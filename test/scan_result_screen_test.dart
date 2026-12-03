@@ -109,12 +109,13 @@ void main() {
     expect(find.textContaining('kacang tanah'), findsOneWidget);
 
     // 5. Detected Ingredients Breakdown + Bottom Sheet
+    final outerScrollable = find.byType(Scrollable).first;
     final breakdownTitle = find.text('Analisis Komposisi (Klik untuk arti)');
-    await tester.scrollUntilVisible(breakdownTitle, 200);
+    await tester.scrollUntilVisible(breakdownTitle, 200, scrollable: outerScrollable);
     expect(breakdownTitle, findsOneWidget);
 
     final maltChip = find.text('Maltodekstrin (Gula)');
-    await tester.scrollUntilVisible(maltChip, 200);
+    await tester.scrollUntilVisible(maltChip, 200, scrollable: outerScrollable);
     await tester.ensureVisible(maltChip);
     await tester.pumpAndSettle();
     await tester.tap(maltChip);
@@ -125,9 +126,28 @@ void main() {
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
-    // 6. Generic Shopping Tips with Offline Fallback indicator
+    // 6. Safer Similar Product Type Alternatives Carousel + Bottom Sheet
+    final alternativesTitle = find.text('Alternatif Serupa Lebih Aman');
+    await tester.scrollUntilVisible(alternativesTitle, 250, scrollable: outerScrollable);
+    await tester.ensureVisible(alternativesTitle);
+    await tester.pumpAndSettle();
+    expect(alternativesTitle, findsOneWidget);
+
+    final altCard = find.text('Biskuit / Kue Bebas Susu (Dairy-Free)');
+    await tester.ensureVisible(altCard);
+    await tester.pumpAndSettle();
+    expect(altCard, findsOneWidget);
+    await tester.tap(altCard);
+    await tester.pumpAndSettle();
+    expect(find.text('Alternatif Lebih Aman'), findsOneWidget);
+
+    // Dismiss bottom sheet
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    // 7. Generic Shopping Tips with Offline Fallback indicator
     final tipsTitle = find.text('Tips Belanja Alternatif');
-    await tester.scrollUntilVisible(tipsTitle, 250);
+    await tester.scrollUntilVisible(tipsTitle, 250, scrollable: outerScrollable);
     await tester.ensureVisible(tipsTitle);
     await tester.pumpAndSettle();
     expect(tipsTitle, findsOneWidget);
