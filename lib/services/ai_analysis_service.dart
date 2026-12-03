@@ -39,7 +39,7 @@ class AiAnalysisService {
         _apiKey = apiKey ?? const String.fromEnvironment('GEMINI_API_KEY'),
         _detectionService = detectionService ?? DetectionService();
 
-  static const String model = 'gemini-2.5-flash';
+  static const String model = 'gemini-3.5-flash-lite';
   static const Duration timeout = Duration(seconds: 12);
 
   http.Client? _client;
@@ -94,7 +94,7 @@ class AiAnalysisService {
 
     try {
       final outer = jsonDecode(response.body) as Map<String, dynamic>;
-      final text = outer['candidates'][0]['content']['parts'][0]['text'] as String;
+      final text = _extractText(outer);
       final data = jsonDecode(text) as Map<String, dynamic>;
       return _parseOutput(
         data,
@@ -162,7 +162,7 @@ class AiAnalysisService {
 
     try {
       final outer = jsonDecode(response.body) as Map<String, dynamic>;
-      final text = outer['candidates'][0]['content']['parts'][0]['text'] as String;
+      final text = _extractText(outer);
       final data = jsonDecode(text) as Map<String, dynamic>;
       final extracted = (data['extractedText'] as String?)?.trim() ?? '';
       return _parseOutput(
@@ -395,6 +395,17 @@ class AiAnalysisService {
     },
     'required': ['extractedText', 'productName', 'brand', 'ingredients'],
   };
+
+  String _extractText(Map<String, dynamic> decoded) {
+    final parts = decoded['candidates'][0]['content']['parts'] as List;
+    for (final raw in parts.reversed) {
+      final part = raw as Map<String, dynamic>;
+      if (part['thought'] == true) continue;
+      final text = part['text'];
+      if (text is String && text.trim().isNotEmpty) return text;
+    }
+    throw const AiFailure('Jawaban AI kosong.');
+  }
 
   void dispose() => _client?.close();
 }

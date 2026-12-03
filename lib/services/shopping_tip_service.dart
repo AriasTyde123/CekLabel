@@ -12,7 +12,7 @@ class ShoppingTipService {
       : _client = client,
         _apiKey = apiKey ?? const String.fromEnvironment('GEMINI_API_KEY');
 
-  static const String model = 'gemini-2.5-flash';
+  static const String model = 'gemini-3.5-flash-lite';
   static const Duration timeout = Duration(seconds: 8);
   static const int maxTips = 3;
 
@@ -107,7 +107,7 @@ class ShoppingTipService {
 
     try {
       final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-      final text = decoded['candidates'][0]['content']['parts'][0]['text'] as String;
+      final text = _extractText(decoded);
       final tips = List<String>.from((jsonDecode(text) as Map<String, dynamic>)['tips'] as List)
           .map((tip) => tip.trim())
           .where((tip) => tip.isNotEmpty)
@@ -135,6 +135,17 @@ class ShoppingTipService {
         'Zat aditif/pewarna: ${request.hasAdditives ? 'ya' : 'tidak'}\n'
         'Bahan syubhat/non-halal: ${request.hasSyubhat ? 'ya' : 'tidak'}\n'
         'Bahan berisiko: ${list(request.riskyIngredients)}';
+  }
+
+  String _extractText(Map<String, dynamic> decoded) {
+    final parts = decoded['candidates'][0]['content']['parts'] as List;
+    for (final raw in parts.reversed) {
+      final part = raw as Map<String, dynamic>;
+      if (part['thought'] == true) continue;
+      final text = part['text'];
+      if (text is String && text.trim().isNotEmpty) return text;
+    }
+    throw const AiFailure('Jawaban AI kosong.');
   }
 
   void dispose() => _client?.close();
